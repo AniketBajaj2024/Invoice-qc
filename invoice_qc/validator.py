@@ -2,7 +2,6 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List, Dict
 import datetime
 
-# --- 1. Define the Schema using Pydantic ---
 class InvoiceSchema(BaseModel):
     invoice_number: Optional[str] = None
     invoice_date: Optional[str] = None 
@@ -35,14 +34,11 @@ class InvoiceSchema(BaseModel):
             raise ValueError("format_error: invoice_date must be YYYY-MM-DD")
         return v
 
-    # R5 & R7: Business Rules - Math Checks
     @model_validator(mode='after')
     def check_totals(self):
-        # R7: Anomaly - No negative totals
         if self.total_gross_amount < 0:
             raise ValueError("anomaly: total_gross_amount is negative")
 
-        # R5: Math - Net + Tax should approx equal Gross
         calculated_gross = self.total_net_amount + self.total_tax_amount
         diff = abs(calculated_gross - self.total_gross_amount)
         
@@ -68,7 +64,6 @@ def validate_invoice(invoice_data: Dict) -> Dict:
         InvoiceSchema(**invoice_data)
     except Exception as e:
         result["is_valid"] = False
-        # Pydantic errors come in a specific format, we extract them nicely
         if hasattr(e, 'errors'):
             for err in e.errors():
                 msg = err.get('msg', 'Invalid value')

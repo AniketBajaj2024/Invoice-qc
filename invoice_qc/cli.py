@@ -10,7 +10,6 @@ def run_extraction(pdf_dir, output_file):
     pdf_path = Path(pdf_dir)
     print(f"📂 Scanning folder: {pdf_path.resolve()}")
     
-    # Check if folder exists
     if not pdf_path.exists():
         print(f"❌ Error: Folder '{pdf_dir}' not found.")
         return
@@ -48,7 +47,6 @@ def run_validation(input_file, report_file):
     }
 
     for inv in invoices:
-        # Run the validator logic
         res = validate_invoice(inv)
         report["details"].append(res)
         
@@ -74,19 +72,16 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # 1. Command: extract
-    # Usage: python -m invoice_qc.cli extract --pdf-dir pdfs --output data.json
     extract_parser = subparsers.add_parser("extract", help="Extract data from PDFs")
     extract_parser.add_argument("--pdf-dir", required=True, help="Folder containing PDFs")
     extract_parser.add_argument("--output", required=True, help="Output JSON file")
 
     # 2. Command: validate
-    # Usage: python -m invoice_qc.cli validate --input data.json --report report.json
     validate_parser = subparsers.add_parser("validate", help="Validate extracted JSON")
     validate_parser.add_argument("--input", required=True, help="Input JSON file")
     validate_parser.add_argument("--report", required=True, help="Validation report file")
 
     # 3. Command: full-run
-    # Usage: python -m invoice_qc.cli full-run --pdf-dir pdfs --report report.json
     full_parser = subparsers.add_parser("full-run", help="Extract and Validate in one go")
     full_parser.add_argument("--pdf-dir", required=True, help="Folder containing PDFs")
     full_parser.add_argument("--report", required=True, help="Final report file")

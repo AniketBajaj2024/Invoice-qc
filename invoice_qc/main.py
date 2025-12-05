@@ -48,7 +48,6 @@ async def process_pdf_endpoint(file: UploadFile = File(...)):
             os.remove(temp_filename)
 
 # 2. Serve the Frontend (Static Files)
-# We will create this 'static' folder in the next step
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")

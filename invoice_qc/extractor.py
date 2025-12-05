@@ -3,30 +3,21 @@ import re
 from typing import Dict, Any, List, Tuple
 
 def parse_float_variations(value: str) -> List[float]:
-    """
-    Robustly converts a string to possible float values.
-    Handles spaces, German commas, and US dots.
-    e.g. "16, 0000" -> [16.0]
-    """
     if not value: return []
     
-    # Remove all internal spaces (fixes "16, 0000")
     clean = value.replace(' ', '').strip()
     possibilities = []
 
-    # Strategy 1: German (Dot=Thousands, Comma=Decimal) -> "1.234,56"
     try:
         val_ger = clean.replace('.', '').replace(',', '.')
         possibilities.append(float(val_ger))
     except: pass
 
-    # Strategy 2: US/Scientific (Comma=Thousands, Dot=Decimal) -> "1,234.56"
     try:
         val_us = clean.replace(',', '')
         possibilities.append(float(val_us))
     except: pass
 
-    # Strategy 3: Loose (Replace comma with dot, assume no thousands) -> "16,0000" -> 16.0
     try:
         val_loose = clean.replace(',', '.')
         possibilities.append(float(val_loose))
@@ -71,7 +62,7 @@ def extract_line_details(text: str, line_total: float) -> Tuple[float, float]:
             quantity = float(qty_match.group(1))
         except: pass
 
-    # 2. Math-Guided Price Search
+    # 2.  Price Search
     # If we have a valid quantity > 0, we know what the price SHOULD be.
     if quantity > 0:
         target_price = line_total / quantity
@@ -108,7 +99,6 @@ def extract_line_details(text: str, line_total: float) -> Tuple[float, float]:
 
     # Fallback: If we didn't find the number explicitly, but we are confident in Qty & Total,
     # and the logic implies a unit price exists, we can use the calculated one.
-    # (Optional: Uncomment below line to force-fill price even if text is unreadable)
     if unit_price == 0.0 and quantity > 0 and line_total > 0:
          unit_price = round(target_price, 2)
 
@@ -131,7 +121,6 @@ def extract_invoice_data(pdf_path: str) -> Dict[str, Any]:
         page = pdf.pages[0]
         text = page.extract_text()
 
-        # --- Header ---
         inv_num_match = re.search(r"Bestellung\s+(AUFNR\d+)", text)
         if inv_num_match: data["invoice_number"] = inv_num_match.group(1)
 
@@ -197,7 +186,7 @@ def extract_invoice_data(pdf_path: str) -> Dict[str, Any]:
                 if price_match:
                     try: amount = parse_float_variations(price_match.group(1))[0]
                     except: amount = 0.0
-                    
+
                     if amount in [data["total_net_amount"], data["total_tax_amount"], data["total_gross_amount"]]: continue
                         
                     if amount > 0:
@@ -205,7 +194,6 @@ def extract_invoice_data(pdf_path: str) -> Dict[str, Any]:
                         raw_desc = line.replace(price_match.group(0), "").strip()
                         raw_desc = re.sub(r'\d+,\d{4}', '', raw_desc)
                         raw_desc = re.sub(r'\d+\s*VE', '', raw_desc)
-                        
                         if len(raw_desc) > 5:
                             data["line_items"].append({
                                 "description": clean_description(raw_desc),
@@ -214,7 +202,6 @@ def extract_invoice_data(pdf_path: str) -> Dict[str, Any]:
                                 "line_total": amount
                             })
 
-        # --- Totals ---
         money_pattern = r"(\d{1,3}(?:\.\d{3})*,\d{2})"
         matches = re.findall(money_pattern, text)
         found_floats = []
