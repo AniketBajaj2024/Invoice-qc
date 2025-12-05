@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice QC Console</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #333; }
+        .upload-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+        input[type="file"] { margin: 10px 0; }
+        button { background-color: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #results { margin-top: 20px; }
+        .invoice-card { background: white; padding: 15px; margin-bottom: 10px; border-left: 5px solid #ccc; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .valid { border-left-color: #28a745; }
+        .invalid { border-left-color: #dc3545; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; color: white; font-weight: bold; font-size: 12px; }
+        .bg-success { background-color: #28a745; }
+        .bg-danger { background-color: #dc3545; }
+        pre { background: #eee; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+
+    <h1>📑 Invoice QC Console</h1>
+    
+    <div class="upload-box">
+        <h3>Upload Invoice PDF</h3>
+        <input type="file" id="fileInput" accept=".pdf">
+        <br>
+        <button onclick="processInvoice()">Run Quality Control</button>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        async function processInvoice() {
+            const fileInput = document.getElementById('fileInput');
+            const resultsDiv = document.getElementById('results');
+            
+            if (fileInput.files.length === 0) {
+                alert("Please select a file first!");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append("file", file);
+
+            resultsDiv.innerHTML = "<p>⏳ Processing... (Extracting & Validating)</p>";
+
+            try {
+                // Call your Python Backend
+                const response = await fetch('/process-pdf', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                renderResult(data);
+
+            } catch (error) {
+                resultsDiv.innerHTML = `<p style="color:red">Error: ${error.message}</p>`;
+            }
+        }
+
+        function renderResult(data) {
+            const resultsDiv = document.getElementById('results');
+            const isValid = data.validation.is_valid;
+            const statusClass = isValid ? 'valid' : 'invalid';
+            const badgeClass = isValid ? 'bg-success' : 'bg-danger';
+            const statusText = isValid ? 'VALID' : 'INVALID';
+
+            let errorHtml = '';
+            if (!isValid) {
+                errorHtml = `<strong>❌ Issues Found:</strong><ul>`;
+                data.validation.errors.forEach(err => {
+                    errorHtml += `<li>${err}</li>`;
+                });
+                errorHtml += `</ul>`;
+            }
+
+            const html = `
+                <div class="invoice-card ${statusClass}">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <h3>${data.filename}</h3>
+                        <span class="badge ${badgeClass}">${statusText}</span>
+                    </div>
+                    <p><strong>Invoice #:</strong> ${data.extracted.invoice_number || 'N/A'}</p>
+                    <p><strong>Gross Total:</strong> €${data.extracted.total_gross_amount}</p>
+                    ${errorHtml}
+                    <details>
+                        <summary>View Extracted JSON</summary>
+                        <pre>${JSON.stringify(data.extracted, null, 2)}</pre>
+                    </details>
+                </div>
+            `;
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

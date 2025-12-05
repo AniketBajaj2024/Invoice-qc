@@ -1,0 +1,44 @@
+{
+  "summary": {
+    "total_invoices": 5,
+    "valid_invoices": 0,
+    "invalid_invoices": 5
+  },
+  "details": [
+    {
+      "invoice_id": "AUFNR34343",
+      "is_valid": false,
+      "errors": [
+        "business_rule_failed: totals_mismatch (Net 19.0 + Tax 12.16 != Gross 76.16)"
+      ]
+    },
+    {
+      "invoice_id": "AUFNR234953",
+      "is_valid": false,
+      "errors": [
+        "business_rule_failed: totals_mismatch (Net 19.0 + Tax 41.04 != Gross 257.04)"
+      ]
+    },
+    {
+      "invoice_id": "AUFNR34869",
+      "is_valid": false,
+      "errors": [
+        "business_rule_failed: totals_mismatch (Net 19.0 + Tax 205.2 != Gross 1285.2)"
+      ]
+    },
+    {
+      "invoice_id": "AUFNR123456",
+      "is_valid": false,
+      "errors": [
+        "business_rule_failed: totals_mismatch (Net 19.0 + Tax 41.04 != Gross 257.04)"
+      ]
+    },
+    {
+      "invoice_id": "AUFNR89493",
+      "is_valid": false,
+      "errors": [
+        "business_rule_failed: totals_mismatch (Net 19.0 + Tax 50.16 != Gross 314.16)"
+      ]
+    }
+  ]
+}
